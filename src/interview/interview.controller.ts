@@ -34,4 +34,14 @@ export class InterviewController {
   submit(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.interviewService.submitInterview(user.id, id);
   }
+
+  @Post(':id/evaluate')
+  evaluate(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.interviewService.evaluateInterview(user.id, id);
+  }
+
+  @Get(':id/result')
+  result(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.interviewService.getResult(user.id, id);
+  }
 }

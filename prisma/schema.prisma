@@ -49,4 +49,12 @@ model InterviewSession {
   user      User     @relation(fields: [userId], references: [id])
   status      InterviewStatus @default(IN_PROGRESS)
   completedAt DateTime?
+  technicalScore     Int?
+  communicationScore Int?
+  confidenceScore    Int?
+  strengths          String[]
+  weaknesses         String[]
+  improvements       String[]
+  perQuestion        Json?
+  evaluatedAt        DateTime?
 }
