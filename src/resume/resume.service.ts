@@ -1,42 +1,45 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { extractText } from '../utils/extract-text';
-import { AiService } from '../ai/ai.service';
 
 @Injectable()
 export class ResumeService {
-  constructor( private prisma: PrismaService,
-  private aiService: AiService,) {}
+  constructor(private prisma: PrismaService) {}
 
- async upload(file: Express.Multer.File) {
+  async upload(file: Express.Multer.File, userId: string) {
+    // 1. Extract text from PDF/DOCX
+    const extractedText = await extractText(file);
 
-  // 1. Save resume to database
-  const resume = await this.prisma.resume.create({
-    data: {
-      fileUrl: file.path,
-      userId: 'cmrmba5pp00009uj84v722an2',
-    },
-  });
+    // 2. Clean it
+    const cleanedText = extractedText
+      .replace(/\r/g, '')
+      .replace(/\n{2,}/g, '\n')
+      .replace(/[ \t]{2,}/g, ' ')
+      .trim();
 
-  // 2. Extract text from PDF/DOCX
-  const extractedText = await extractText(file);
+    // Scanned/image-only PDFs extract to (almost) nothing
+    if (cleanedText.length < 100) {
+      throw new BadRequestException(
+        'Could not read enough text from this file. If it is a scanned PDF, upload a text-based PDF or a DOCX.',
+      );
+    }
 
-  // 3. Clean the extracted text
-  const cleanedText = extractedText
-    .replace(/\r/g, '')
-    .replace(/\n{2,}/g, '\n')
-    .replace(/[ \t]{2,}/g, ' ')
-    .trim();
+    // 3. Save everything the interview flow needs
+    const resume = await this.prisma.resume.create({
+      data: {
+        fileUrl: file.path,
+        originalName: file.originalname,
+        extractedText: cleanedText,
+        userId,
+      },
+    });
 
-  // 4. Generate AI questions
-  const questions = await this.aiService.generateQuestions(cleanedText);
-
-  // 5. Return response
-  return {
-    message: 'Resume uploaded successfully',
-    resume,
-    extractedText: cleanedText,
-    questions,
-  };
-}
+    // 4. Keep the response small. No text, no Gemini call.
+    return {
+      message: 'Resume uploaded successfully',
+      id: resume.id,
+      originalName: resume.originalName,
+      characters: cleanedText.length,
+    };
+  }
 }

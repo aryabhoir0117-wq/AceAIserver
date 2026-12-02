@@ -19,12 +19,14 @@ model User {
 }
 
 model Resume {
-  id         String             @id @default(cuid())
-  fileUrl    String
-  createdAt  DateTime           @default(now())
-  userId     String
-  interviews InterviewSession[]
-  user       User               @relation(fields: [userId], references: [id])
+  id            String             @id @default(cuid())
+  fileUrl       String
+  originalName  String?
+  extractedText String             @default("") @db.Text
+  createdAt     DateTime           @default(now())
+  userId        String
+  interviews    InterviewSession[]
+  user          User               @relation(fields: [userId], references: [id])
 }
 
 model InterviewSession {
