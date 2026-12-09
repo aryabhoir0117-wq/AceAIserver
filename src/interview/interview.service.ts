@@ -123,6 +123,38 @@ export class InterviewService {
     };
   }
 
+  async listInterviews(userId: string, page: number, limit: number) {
+    const where = { userId };
+
+    // Two queries in one round trip: this page of rows + the total count
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.interviewSession.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+        select: {
+          id: true,
+          status: true,
+          score: true,
+          createdAt: true,
+          completedAt: true,
+          evaluatedAt: true,
+          resume: { select: { originalName: true } },
+        },
+      }),
+      this.prisma.interviewSession.count({ where }),
+    ]);
+
+    return {
+      items,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
   async evaluateInterview(userId: string, sessionId: string) {
     const session = await this.getOwnedSession(userId, sessionId);
 
