@@ -18,7 +18,8 @@ model User {
   id         String             @id @default(cuid())
   fullName   String
   email      String             @unique
-  password   String
+  password   String?
+  googleId   String?            @unique
   createdAt  DateTime           @default(now())
   updatedAt  DateTime           @updatedAt
   interviews InterviewSession[]
@@ -37,18 +38,18 @@ model Resume {
 }
 
 model InterviewSession {
-  id        String   @id @default(cuid())
-  score     Float?
-  createdAt DateTime @default(now())
-  userId    String
-  answers   Json?
-  feedback  String?
-  questions Json
-  resumeId  String
-  resume    Resume   @relation(fields: [resumeId], references: [id])
-  user      User     @relation(fields: [userId], references: [id])
-  status      InterviewStatus @default(IN_PROGRESS)
-  completedAt DateTime?
+  id                 String          @id @default(cuid())
+  score              Float?
+  createdAt          DateTime        @default(now())
+  userId             String
+  answers            Json?
+  feedback           String?
+  questions          Json
+  resumeId           String
+  resume             Resume          @relation(fields: [resumeId], references: [id])
+  user               User            @relation(fields: [userId], references: [id])
+  status             InterviewStatus @default(IN_PROGRESS)
+  completedAt        DateTime?
   technicalScore     Int?
   communicationScore Int?
   confidenceScore    Int?
